@@ -1,4 +1,6 @@
 import { REPOSITORY } from "../routes";
+import { findGuide, GUIDES } from "../guides/index.js";
+import { GuideArticle, GuideLinks, GuidesIndex } from "./Guides";
 
 const LICENSE = REPOSITORY + "/blob/main/LICENSE";
 const TMDB = "https://www.themoviedb.org";
@@ -27,6 +29,9 @@ export function DiscoveryGuide({ onNavigate }) {
       <h2 id="guide-title">How DualLens recommendations work</h2>
       <SignalCards />
       <a className="text-link" href="/how-it-works" onClick={onNavigate}>Explore the recommendation engine <span aria-hidden="true">→</span></a>
+      <h2>Guides to better searches</h2>
+      <GuideLinks guides={GUIDES.slice(0, 3)} onNavigate={onNavigate} />
+      <a className="text-link" href="/guides" onClick={onNavigate}>Read all guides <span aria-hidden="true">→</span></a>
       <h2>Frequently asked questions</h2>
       <details><summary>Can I find movies by plot alone?</summary><p>Yes. Enter a plot description of at least 30 characters. You can also start with a favorite movie and add tags to refine either kind of search.</p></details>
       <details><summary>How do I narrow the results?</summary><p>Open Filters and choose original languages, genres, or release dates. Multiple genres or languages match any selected value within that filter.</p></details>
@@ -58,6 +63,12 @@ function About({ onNavigate }) {
         <h2 id="about-signals">Two ways to find a connection</h2>
         <SignalCards />
         <a className="text-link" href="/how-it-works" onClick={onNavigate}>See how recommendations work <span aria-hidden="true">→</span></a>
+      </section>
+
+      <section className="public-section" aria-labelledby="team-title">
+        <h2 id="team-title">Who runs DualLens</h2>
+        <p>DualLens is an independent project built and maintained by two developers. We started it because the recommendations we kept getting elsewhere were the same famous films, and we wanted a way to find the obscure, older and regional titles that never make a top-ten list.</p>
+        <p>We designed the recommendation engine, cleaned and processed the catalog, and write the <a href="/guides" onClick={onNavigate}>guides</a> on this site from what we learned along the way. DualLens has no accounts and does not rank by popularity. Questions, corrections and bug reports are welcome on the <a href="/contact" onClick={onNavigate}>contact page</a>.</p>
       </section>
 
       <section className="public-section" aria-labelledby="credits-title">
@@ -268,14 +279,42 @@ function Terms({ onNavigate }) {
   );
 }
 
+function Contact({ onNavigate }) {
+  return (
+    <>
+      <header className="policy-heading">
+        <h1>Contact DualLens</h1>
+        <p className="page-lead">DualLens is run by a small independent team. Here is how to reach us and what to include so we can help.</p>
+      </header>
+      <section className="policy-section" aria-labelledby="contact-email">
+        <h2 id="contact-email">Email</h2>
+        <p>For general questions, privacy requests, catalog corrections and partnership enquiries, email <a href={`mailto:${POLICY_EMAIL}`}>{POLICY_EMAIL}</a>. We read every message and usually reply within a few days.</p>
+      </section>
+      <section className="policy-section" aria-labelledby="contact-bugs">
+        <h2 id="contact-bugs">Bug reports and feature ideas</h2>
+        <p>If something on the site is broken, or you have an idea for improving recommendations, open an issue in the <a href={REPOSITORY + "/issues"}>DualLens GitHub repository</a>. Please include the search you ran, what you expected, and what you saw instead. A screenshot helps.</p>
+      </section>
+      <section className="policy-section" aria-labelledby="contact-catalog">
+        <h2 id="contact-catalog">Wrong or missing movie details</h2>
+        <p>Movie details come from third-party catalog data. If a plot, cast list or date looks wrong, tell us the movie title and release year and what should change. Corrections to the source data, such as <a href="https://www.themoviedb.org">TMDB</a>, also reach DualLens when the catalog is next refreshed.</p>
+      </section>
+      <section className="policy-section" aria-labelledby="contact-privacy">
+        <h2 id="contact-privacy">Privacy</h2>
+        <p>Read the <a href="/privacy" onClick={onNavigate}>Privacy policy</a> for how DualLens handles searches, browser storage and advertising. Please do not send passwords or other sensitive personal information by email.</p>
+      </section>
+    </>
+  );
+}
+
 export default function PublicPage({ path, onNavigate }) {
-  const Content = { "/about": About, "/how-it-works": Method, "/privacy": Privacy, "/terms": Terms }[path];
-  const isPolicy = path === "/privacy" || path === "/terms";
+  const guide = findGuide(path);
+  const Content = { "/about": About, "/how-it-works": Method, "/guides": GuidesIndex, "/contact": Contact, "/privacy": Privacy, "/terms": Terms }[path];
+  const isPolicy = path === "/privacy" || path === "/terms" || path === "/contact" || !!guide;
 
   return (
     <main id="main-content" tabIndex={-1} className="wrap public-page route-enter">
       <article className={isPolicy ? "policy-document" : "public-document"}>
-        {Content ? <Content onNavigate={onNavigate} /> : (
+        {guide ? <GuideArticle guide={guide} onNavigate={onNavigate} /> : Content ? <Content onNavigate={onNavigate} /> : (
           <>
             <h1>Page not found</h1>
             <p>The page may have moved or the address may have changed.</p>

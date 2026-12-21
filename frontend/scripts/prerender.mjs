@@ -1,6 +1,9 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "vite";
-import { getMetadata, ORIGIN, PUBLIC_PAGES, STRUCTURED_DATA } from "../src/routes.js";
+import { adsAllowed, getMetadata, guideStructuredData, ORIGIN, PUBLIC_PAGES, STRUCTURED_DATA } from "../src/routes.js";
+import { findGuide } from "../src/guides/index.js";
+
+const ADSENSE_SCRIPT = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6607775061175830" crossorigin="anonymous"></script>';
 
 await build({
   publicDir: false,
@@ -24,6 +27,11 @@ if (!metadataMarker.test(template) || !template.includes(rootMarker)) {
 
 function escape(text) {
   return text.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+}
+
+// JSON inside a <script> element must not contain "</script>", so escape every "<".
+function jsonLd(id, data) {
+  return `<script id="${id}" type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 }
 
 function metadata(path) {
@@ -54,9 +62,10 @@ function metadata(path) {
   for (const [field, value] of Object.entries(fields)) {
     if (value) tags.push(`<meta ${field.startsWith("og:") ? "property" : "name"}="${field}" content="${escape(value)}" />`);
   }
-  if (path === "/") {
-    tags.push(`<script id="duallens-schema" type="application/ld+json">${JSON.stringify(STRUCTURED_DATA)}</script>`);
-  }
+  if (adsAllowed(path)) tags.push(ADSENSE_SCRIPT);
+  if (path === "/") tags.push(jsonLd("duallens-schema", STRUCTURED_DATA));
+  const guide = findGuide(path);
+  if (guide) tags.push(jsonLd("duallens-article", guideStructuredData(guide)));
   return tags.join("\n    ");
 }
 
@@ -69,9 +78,17 @@ const pages = [
 for (const [path, file] of pages) {
   const html = template.replace(metadataMarker, () => metadata(path)).replace(rootMarker,
     () => `<div id="root" data-route="${path}">${render(path)}</div>`);
-  await writeFile(new URL(file, out), html);
+  const target = new URL(file, out);
+  await mkdir(new URL(".", target), { recursive: true });
+  await writeFile(target, html);
 }
 
-const locs = Object.keys(PUBLIC_PAGES).map((path) => `  <url><loc>${ORIGIN}${path}</loc></url>`).join("\n");
+// Only guides carry a real modification date. Other pages omit lastmod rather than guess one.
+const locs = Object.keys(PUBLIC_PAGES).map((path) => {
+  const published = findGuide(path)?.published;
+  return published
+    ? `  <url><loc>${ORIGIN}${path}</loc><lastmod>${published}</lastmod></url>`
+    : `  <url><loc>${ORIGIN}${path}</loc></url>`;
+}).join("\n");
 await writeFile(new URL("sitemap.xml", out), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs}\n</urlset>\n`);
 console.log(`Prerendered ${pages.length} pages and sitemap.`);

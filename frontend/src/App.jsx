@@ -6,7 +6,7 @@ import Results from "./components/Results";
 import Modal from "./components/Modal";
 import PublicPage, { DiscoveryGuide } from "./components/PublicPages";
 import { addSelection, INITIAL_QUERY, SELECTION_LIMITS } from "./query";
-import { getMetadata, resolveRoute, STRUCTURED_DATA } from "./routes";
+import { adsAllowed, getMetadata, resolveRoute, STRUCTURED_DATA } from "./routes";
 import useDiscovery, { cachedMovie, movieId } from "./useDiscovery";
 
 const MovieDetail = lazy(() => import("./components/MovieDetail"));
@@ -118,8 +118,11 @@ export default function App({ initialPath = "/" }) {
 
   function navigate(event) {
     if (!plainClick(event)) return;
-    event.preventDefault();
     const url = new URL(event.currentTarget.href);
+    // Ad scripts load only with article pages, so crossing between pages with and
+    // without ads uses a full page load instead of client-side navigation.
+    if (adsAllowed(resolveRoute(url.pathname).path) !== adsAllowed(route.path)) return;
+    event.preventDefault();
     if (url.pathname === window.location.pathname && !window.location.hash) return;
     window.history.pushState(null, "", url.pathname);
     setRoute(currentRoute());

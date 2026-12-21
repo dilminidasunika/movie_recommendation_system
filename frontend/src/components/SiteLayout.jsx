@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { REPOSITORY } from "../routes";
 import Logo from "./Logo";
 
-const navigation = [["/", "Discover"], ["/about", "About"], ["/how-it-works", "How it works"]];
-const legal = [["/privacy", "Privacy"], ["/terms", "Terms"]];
+const navigation = [["/", "Discover"], ["/guides", "Guides"], ["/how-it-works", "How it works"], ["/about", "About"]];
+const legal = [["/contact", "Contact"], ["/privacy", "Privacy"], ["/terms", "Terms"]];
 
 function NavLinks({ path, onNavigate, links = navigation }) {
   return links.map(([href, text]) => (

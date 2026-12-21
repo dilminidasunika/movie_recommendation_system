@@ -667,6 +667,18 @@ dialog::backdrop { background: var(--overlay); animation: fade-in 230ms; }
 .policy-section h2 { margin-bottom: 9px; scroll-margin-top: 20px; }
 .policy-section a { overflow-wrap: anywhere; }
 .policy-data { display: grid; gap: 12px; }
+.guide-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.guide-list h3 { font-size: 1.05rem; }
+.guide-list h3 a { color: var(--text); text-decoration-color: color-mix(in srgb, var(--plot) 60%, transparent); }
+.guide-list p { color: var(--muted); margin: 6px 0 0; }
+.public-page .guide-meta, .guide-breadcrumb { font-size: .88rem; }
+.guide-breadcrumb { margin-bottom: 8px; }
+.public-page .guide-lead { color: var(--text); }
+.policy-section ul { padding-inline-start: 1.25rem; display: grid; gap: 8px; color: var(--muted); }
+.guide-cta { margin-top: 36px; display: grid; gap: 8px; justify-items: start; }
+.guide-cta h2 { font-size: 1.2rem; }
+.guide-related { margin-top: 36px; }
+.policy-document .guide-list { grid-template-columns: minmax(0, 1fr); }
 .policy-data dt { font-weight: 650; }
 .policy-data dd { margin: 2px 0 0; color: var(--muted); }
 

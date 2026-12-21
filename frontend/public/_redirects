@@ -1,5 +1,8 @@
 /about/ /about 301
 /how-it-works/ /how-it-works 301
+/guides/ /guides 301
+/guides/:slug/ /guides/:slug 301
+/contact/ /contact 301
 /privacy/ /privacy 301
 /terms/ /terms 301
 /movie/:id/ /movie/:id 301

@@ -4,7 +4,8 @@ import test from "node:test";
 import {
   addSelection, buildRequest, canSubmit, INITIAL_QUERY, SELECTION_LIMITS,
 } from "../src/query.js";
-import { getMetadata, ORIGIN, PUBLIC_PAGES, resolveRoute } from "../src/routes.js";
+import { adsAllowed, getMetadata, ORIGIN, PUBLIC_PAGES, resolveRoute } from "../src/routes.js";
+import { GUIDES, guidePath, guideWords } from "../src/guides/index.js";
 
 const plot = "A detective follows a trail of clues into a city built beneath the sea.";
 
@@ -86,7 +87,10 @@ test("production artifacts expose only canonical public pages to crawlers", asyn
     assert.match(html, /name="description"/);
     assert.match(html, /property="og:title"/);
     assert.match(html, /name="twitter:card"/);
-    assert.match(html, /googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/);
+    assert.match(html, /name="google-adsense-account" content="ca-pub-6607775061175830"/);
+    const adScript = /googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/;
+    if (adsAllowed(path)) assert.match(html, adScript);
+    else assert.doesNotMatch(html, adScript, `${path} must not load Google-served ads`);
     assert.doesNotMatch(html, /boot-loader/);
   }
   assert.equal(titles.size, Object.keys(PUBLIC_PAGES).length);
@@ -98,6 +102,7 @@ test("production artifacts expose only canonical public pages to crawlers", asyn
   }
   for (const file of ["404.html", "movie-shell.html"]) {
     const html = await read(file);
+    assert.doesNotMatch(html, /adsbygoogle\.js/);
     assert.match(html, /name="robots" content="noindex, follow"/);
     assert.doesNotMatch(html, /rel="canonical"/);
   }
@@ -106,6 +111,34 @@ test("production artifacts expose only canonical public pages to crawlers", asyn
   const html = await read("index.html");
   const schema = JSON.parse(html.match(/<script id="duallens-schema" type="application\/ld\+json">(.*?)<\/script>/)[1]);
   assert.deepEqual(schema["@graph"].map((item) => item["@type"]), ["WebSite", "WebApplication"]);
+  for (const guide of GUIDES) {
+    const url = ORIGIN + guidePath(guide);
+    const page = await read(guidePath(guide).slice(1) + ".html");
+    const data = JSON.parse(page.match(/<script id="duallens-article" type="application\/ld\+json">(.*?)<\/script>/)[1]);
+    const [article, breadcrumbs] = data["@graph"];
+    assert.equal(article["@type"], "Article");
+    assert.equal(article.headline, guide.title);
+    assert.equal(article.datePublished, guide.published);
+    assert.equal(article.mainEntityOfPage, url);
+    assert.deepEqual(breadcrumbs.itemListElement.map((item) => item.item), [ORIGIN + "/", ORIGIN + "/guides", url]);
+    assert.ok(sitemap.includes(`<loc>${url}</loc><lastmod>${guide.published}</lastmod>`), `${guide.slug} lastmod`);
+  }
+  for (const file of ["index.html", "guides.html", "about.html", "movie-shell.html", "404.html"]) {
+    assert.doesNotMatch(await read(file), /duallens-article/, `${file} must not carry Article markup`);
+  }
   assert.match(await read("robots.txt"), /Sitemap: https:\/\/duallens-movies\.app\/sitemap\.xml/);
   assert.equal(await read("ads.txt"), await readFile(new URL("../public/ads.txt", import.meta.url), "utf8"));
+});
+
+test("ads are limited to substantial original guide articles", () => {
+  assert.ok(GUIDES.length >= 8);
+  assert.equal(new Set(GUIDES.map((guide) => guide.slug)).size, GUIDES.length);
+  for (const guide of GUIDES) {
+    assert.ok(guideWords(guide) >= 800, `${guide.slug} has only ${guideWords(guide)} words`);
+    assert.ok(Object.hasOwn(PUBLIC_PAGES, guidePath(guide)));
+    assert.equal(adsAllowed(guidePath(guide)), true);
+  }
+  for (const path of ["/", "/movie", "/404", "/guides", "/about", "/how-it-works", "/contact", "/privacy", "/terms"]) {
+    assert.equal(adsAllowed(path), false, path);
+  }
 });
